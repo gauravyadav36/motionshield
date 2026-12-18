@@ -1,0 +1,47 @@
+name: Build Android APK
+
+on:
+  push:
+    paths:
+      - "android/**"
+      - "index.html"
+      - "app.js"
+      - "motionshield-core.js"
+      - "styles.css"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Sync web assets into Android app
+        run: bash scripts/sync-android-assets.sh
+
+      - name: Run core tests
+        run: node --test tests/core.test.mjs
+
+      - name: Build debug APK
+        run: gradle -p android assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: motionshield-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
