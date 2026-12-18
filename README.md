@@ -10,6 +10,10 @@ touchscreen telemetry, and screen observation. The central principle:
 
 ## Try it
 
+**Live demo / installable PWA:** https://gauravyadav36.github.io/motionshield/
+Open it in Chrome on Android → ⋮ menu → **Add to Home screen / Install app**.
+It works offline after the first load.
+
 No build step, no dependencies, no network requests.
 
 ```bash
@@ -104,7 +108,7 @@ node --test tests/core.test.mjs   # 9 tests, no dependencies
 ## Roadmap
 
 - [x] Android wrapper (FLAG_SECURE screenshots-off, haptic feedback, no internet permission) + CI APK build
-- [ ] GitHub Pages demo + PWA install link
+- [x] GitHub Pages demo + PWA install: https://gauravyadav36.github.io/motionshield/
 - [ ] Server verifier reference implementation (pattern + hash server-side,
       rate limiting, WebAuthn signature verification)
 - [ ] Windows wrapper
