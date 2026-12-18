@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<!-- Secret isolation: this page makes no network requests at all. -->
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+<title>MotionShield — Your movement ≠ your password</title>
+<meta name="description" content="Anti-motion password protection: randomized keypad, session offset and decoy taps so hand movements and touch coordinates do not reveal your PIN.">
+<link rel="stylesheet" href="styles.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1220">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+</head>
+<body>
+<main>
+  <header>
+    <div class="shield" aria-hidden="true">🛡️</div>
+    <h1>MotionShield</h1>
+    <p class="tagline">Your movement ≠ your password</p>
+    <p class="sub">Even if an AI records every hand movement and every touch
+      coordinate, it should not learn your PIN.</p>
+    <p class="sub ok hidden" id="nativeBadge"></p>
+  </header>
+
+  <!-- ============ ENTRY ============ -->
+  <section class="card" id="entryCard">
+    <h2 id="entryTitle">Set up your demo PIN</h2>
+    <p id="entryHelp" class="muted small"></p>
+
+    <div id="setupOptions">
+      <label class="row"><span>Decoy taps in Shield+ mode</span>
+        <select id="decoySelect">
+          <option value="2">2 decoys (8 taps)</option>
+          <option value="4" selected>4 decoys (10 taps, stronger)</option>
+        </select>
+      </label>
+      <p class="small muted" id="patternHelp"></p>
+      <p class="small warn">Demo only: pick a throwaway PIN. Never enter a real
+        banking, phone or account PIN into a demo page.</p>
+    </div>
+
+    <div id="modePicker" class="hidden">
+      <div class="modes" role="group" aria-label="Entry mode">
+        <button class="mode" id="modeStandard" aria-pressed="false">
+          <strong>Shuffled pad</strong>
+          <span>Digits move every session. Stops hand-only and coordinate attacks.</span>
+        </button>
+        <button class="mode" id="modeShield" aria-pressed="true">
+          <strong>Shield+ ⭐</strong>
+          <span>Session offset + decoy taps. Also resists screen + touch recording.</span>
+        </button>
+      </div>
+      <p class="small muted">Demo lets you switch modes to compare. A real
+        deployment must enforce Shield+ — otherwise an attacker simply
+        chooses the weakest mode.</p>
+    </div>
+
+    <label class="row"><span>Reshuffle after every tap</span>
+      <input type="checkbox" id="reshuffleToggle" checked>
+    </label>
+
+    <p class="challenge" id="challengeText" aria-live="polite"></p>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <div class="pad" id="pad" role="group" aria-label="PIN keypad"></div>
+    <p class="status" id="status" aria-live="polite"></p>
+
+    <div id="successPanel" class="hidden">
+      <p class="ok" style="text-align:center;font-size:19px;font-weight:700">✅ Access granted (demo)</p>
+      <p class="small muted" style="text-align:center">Nothing was sent anywhere.
+        Your PIN was checked against a salted hash stored only on this device,
+        then wiped from memory.</p>
+      <button class="btn" id="showPatternBtn">Show my decoy pattern</button>
+      <p class="small" id="patternReveal" style="text-align:center"></p>
+      <button class="btn primary" id="lockAgainBtn">Lock again</button>
+    </div>
+
+    <button class="btn" id="hideBtn">🙈 Hide screen now</button>
+    <button class="btn danger hidden" id="resetBtn">Reset MotionShield (delete stored hash)</button>
+  </section>
+
+  <!-- ============ LEAKAGE METER ============ -->
+  <section class="card">
+    <h2>What does the attacker learn?</h2>
+    <p class="small muted">Possible PINs remaining after watching one entry,
+      for the mode selected above. 1 = your PIN is fully revealed.
+      1,000,000 = nothing learned.</p>
+    <div id="meters"></div>
+    <p class="small" id="meterNote"></p>
+  </section>
+
+  <!-- ============ ATTACKER SIMULATOR ============ -->
+  <section class="card">
+    <h2>🎥 Attacker-view simulator</h2>
+    <p class="small muted">Tap any 6 fake digits. This shows the only thing a
+      hand camera or touch-telemetry logger sees: positions, not digits.</p>
+    <div class="modes" role="group" aria-label="Simulator pad type">
+      <button class="mode sim-mode" data-sim="fixed" aria-pressed="false">
+        <strong>Fixed pad</strong><span>Normal phone PIN pad</span>
+      </button>
+      <button class="mode sim-mode" data-sim="shuffled" aria-pressed="true">
+        <strong>MotionShield</strong><span>Shuffled + reshuffle each tap</span>
+      </button>
+    </div>
+    <div class="pad" id="simPad" role="group" aria-label="Simulator keypad"></div>
+    <p class="small" id="simLog">Attacker log: —</p>
+    <p class="small" id="simVerdict"></p>
+    <button class="btn" id="simReset">Reset simulator</button>
+  </section>
+
+  <!-- ============ PASSKEY ============ -->
+  <section class="card">
+    <h2>🔑 Stronger: passkeys (WebAuthn)</h2>
+    <p class="small">A passkey has no reusable password to infer. Your device
+      signs a one-time challenge with a private key that never leaves it —
+      hand movements reveal nothing at all. Use passkeys wherever possible;
+      MotionShield PIN entry is the fallback.</p>
+    <p class="small" id="passkeySupport">Checking passkey support…</p>
+    <button class="btn primary" id="passkeyRegister" disabled>Register a demo passkey</button>
+    <button class="btn hidden" id="passkeyAuth">Verify with my passkey</button>
+    <p class="small muted">Demo note: registration/verification here run
+      locally to prove device support. A production service must verify the
+      signature on its server with a fresh challenge per login.</p>
+    <p class="status" id="passkeyStatus" aria-live="polite"></p>
+  </section>
+
+  <!-- ============ THREAT MODEL ============ -->
+  <section class="card">
+    <h2>Three defenses</h2>
+    <ul>
+      <li><strong>Randomized input</strong> — keypad positions change every
+        session (and after every tap), so movement coordinates never
+        consistently map to digits.</li>
+      <li><strong>Movement decoupling</strong> — in Shield+, you tap
+        <code>(real digit + session offset) mod 10</code> and mix in decoy
+        taps at memorised positions. The tapped sequence is different every
+        session and cannot simply be replayed.</li>
+      <li><strong>Secret isolation</strong> — the PIN never enters logs,
+        screenshots, analytics or the network. This page makes zero network
+        requests, stores only a salted PBKDF2 hash, blanks key labels while
+        your finger is down, and wipes entry on tab-hide.</li>
+    </ul>
+    <h2>Honest limitations</h2>
+    <ul>
+      <li>A shuffled keypad alone <strong>cannot</strong> defeat an observer
+        who sees both screen and touches — that is exactly what Shield+
+        decoys + offset are for, and even they only raise the guessing cost
+        (28 or 210 candidates), they do not make inference impossible.</li>
+      <li>Watching <em>many</em> Shield+ entries lets an attacker intersect
+        candidate sets and narrow toward the real PIN. Lockout slows online
+        guessing; passkeys remove the problem.</li>
+      <li>If malware already controls the device or reads the verifier's
+        stored pattern, no entry UI can save a 6-digit PIN.</li>
+    </ul>
+  </section>
+
+  <footer>MotionShield v1 · browser-first, works on Android touchscreen,
+    Windows and desktop · no accounts, no tracking, no network</footer>
+</main>
+
+<div id="pauseOverlay" class="hidden" role="button" aria-label="Resume">
+  <div class="shield" aria-hidden="true">🛡️</div>
+  <strong>Screen hidden</strong>
+  <span class="muted">Entry was wiped and the session re-randomized.<br>Tap to resume.</span>
+</div>
+
+<script src="motionshield-core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

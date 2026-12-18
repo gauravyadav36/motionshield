@@ -1,0 +1,118 @@
+:root {
+  --bg: #0b1220;
+  --card: #131d31;
+  --card2: #0f1830;
+  --text: #eef3ff;
+  --muted: #9db0d0;
+  --accent: #38e1c6;
+  --accent2: #5aa2ff;
+  --warn: #ffb454;
+  --bad: #ff6b7a;
+  --ok: #3ddc97;
+  --border: #24365a;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.45;
+}
+main { max-width: 520px; margin: 0 auto; padding: 20px 16px 48px; }
+header { text-align: center; padding: 12px 0 4px; }
+.shield { font-size: 44px; line-height: 1; }
+h1 { margin: 6px 0 2px; font-size: 30px; letter-spacing: .3px; }
+.tagline { color: var(--accent); font-weight: 600; margin: 0 0 6px; }
+.sub { color: var(--muted); font-size: 14px; margin: 0; }
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 16px; padding: 18px; margin-top: 16px;
+}
+.card h2 { margin: 0 0 8px; font-size: 18px; }
+.card p { margin: 6px 0; font-size: 14.5px; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.warn { color: var(--warn); }
+.ok { color: var(--ok); }
+.bad { color: var(--bad); }
+.hidden { display: none !important; }
+
+/* Mode picker */
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.mode {
+  border: 1.5px solid var(--border); background: var(--card2); color: var(--text);
+  border-radius: 12px; padding: 12px; text-align: left; cursor: pointer; font: inherit;
+}
+.mode strong { display: block; font-size: 15px; margin-bottom: 3px; }
+.mode span { color: var(--muted); font-size: 12.5px; display: block; }
+.mode[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+
+label.row, .row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); font-size: 14.5px;
+}
+select {
+  background: var(--card2); color: var(--text); border: 1px solid var(--border);
+  border-radius: 8px; padding: 7px 9px; font: inherit; font-size: 14px;
+}
+input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); }
+
+/* Entry */
+.challenge {
+  text-align: center; font-size: 15px; margin: 4px 0 2px; min-height: 22px;
+}
+.challenge b { color: var(--accent); font-size: 19px; }
+.dots { display: flex; justify-content: center; gap: 9px; margin: 14px 0 16px; min-height: 14px; }
+.dot {
+  width: 13px; height: 13px; border-radius: 50%;
+  border: 2px solid var(--muted); background: transparent;
+}
+.dot.filled { background: var(--accent); border-color: var(--accent); }
+.pad {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px;
+  user-select: none; -webkit-user-select: none; touch-action: manipulation;
+}
+.key {
+  height: 72px; border-radius: 14px; border: 1px solid var(--border);
+  background: var(--card2); color: var(--text);
+  font-size: 27px; font-weight: 650; cursor: pointer; font-family: inherit;
+}
+.key:active { background: #1b2a4a; }
+.key.util { font-size: 15px; color: var(--muted); font-weight: 600; }
+/* While a finger is down, every label blanks: a screenshot or video frame
+   taken at the moment of touch shows no digits at all, and the press
+   feedback is identical for every key. */
+.pad.blanked .key .digit { visibility: hidden; }
+.status { text-align: center; min-height: 24px; margin-top: 14px; font-weight: 600; }
+.btn {
+  display: block; width: 100%; margin-top: 12px; padding: 13px;
+  border-radius: 12px; border: 1px solid var(--border);
+  background: var(--card2); color: var(--text); font: inherit; font-weight: 650;
+  cursor: pointer; text-align: center;
+}
+.btn.primary { background: var(--accent); color: #04241d; border-color: var(--accent); }
+.btn.danger { color: var(--bad); }
+.btn:disabled { opacity: .45; cursor: default; }
+
+/* Leakage meter */
+.meter-row { margin: 12px 0; }
+.meter-row .lbl { display: flex; justify-content: space-between; font-size: 13.5px; margin-bottom: 5px; }
+.meter-row .lbl b { font-variant-numeric: tabular-nums; }
+.bar { height: 9px; border-radius: 99px; background: #0a1122; overflow: hidden; }
+.bar > div { height: 100%; border-radius: 99px; transition: width .35s ease; }
+.bar .fill-bad { background: var(--bad); }
+.bar .fill-mid { background: var(--warn); }
+.bar .fill-good { background: var(--ok); }
+
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 8px; }
+th, td { text-align: left; padding: 7px 6px; border-top: 1px solid var(--border); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; border-top: none; }
+code { background: #0a1122; padding: 1px 6px; border-radius: 6px; font-size: 13px; }
+ul { margin: 8px 0; padding-left: 20px; font-size: 14.5px; }
+li { margin: 5px 0; }
+#pauseOverlay {
+  position: fixed; inset: 0; background: rgba(5, 9, 18, .97); z-index: 10;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; text-align: center; padding: 24px; cursor: pointer;
+}
+#pauseOverlay .shield { font-size: 56px; }
+footer { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 22px; }
